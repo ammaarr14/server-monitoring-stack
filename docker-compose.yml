@@ -1,0 +1,45 @@
+services:
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    command: --path.rootfs=/host
+    network_mode: host      # so it sees your real network stats
+    pid: host
+    volumes:
+      - /:/host:ro,rslave   # read-only view of your machine
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.13.7
+    ports:
+      - "127.0.0.1:9090:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:stable-alpine
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:1.5.3
+    command: --nginx.scrape-uri=http://nginx:8081/stub_status
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  grafana-data:
